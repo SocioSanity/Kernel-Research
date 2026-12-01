@@ -6,7 +6,8 @@ SECTIONS
 		code = .;
 		*(.text)
 		*(.rodata)
-		. = ALIGN(4096)
+		*(.rodata.*)
+		. = ALIGN(4096);
 	}
 	.data : AT(phys + (data - code))
 	{
@@ -17,6 +18,8 @@ SECTIONS
 	.bss : AT(phys + (bss - code))
 	{
 		bss = .;
+		*(.bss)
+		*(COMMON)
 		. = ALIGN(4096);
 	}
 	end = .;

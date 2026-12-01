@@ -1,6 +1,7 @@
 #include "types.h"	// uint16_t ETC.
 #include "mem.h"	// memcpy and memset
 #include "basicio.h"// inbyte and outbyte
+#include "scrn.h"
 
 #define COLOURS 0xF0
 #define COLS 80
@@ -9,7 +10,7 @@
 #define PRINTABLE(c) (c>=' ') // is this a printable character?
 
 uint16_t *Scrn; //screen area
-int Curx, Cury = 0; //current cursor cordinates
+int Curx = 0, Cury = 0; //current cursor cordinates
 uint16_t EmptySpace = COLOURS << 8 | 0x20; // 0x20 is the ascii value of space
 
 // scroll the screen 
@@ -21,9 +22,11 @@ void scroll(void)
 		uint8_t *newstart = ((uint8_t*) Scrn) + dist * COLS *2;
 		int bytesToCopy = (ROWS-dist)*COLS*2;
 		uint16_t *newblankstart = Scrn + (ROWS-dist) * COLS;
-		int bytesToCopy = dist*COLS*2
-		memcpy ((uint8_t*)Scrn, newstart, bytesToCopy)
-		memset ((uint8_t*) newblankstart, EmptySpace, bytesToCopy)
+		int cellsToBlank = dist*COLS;
+		int i;
+		memcpy ((uint8_t*)Scrn, newstart, bytesToCopy);
+		// memset stores one byte, but a VGA cell is the full EmptySpace word
+		for (i = 0; i < cellsToBlank; i++) newblankstart[i] = EmptySpace;
 	}
 }
 
@@ -54,10 +57,10 @@ void putchar (uint8_t c)
 		Curx++;
 	}
 	// if we have reached the end of the line, move to the next
-	if (Curx >= Cols)
+	if (Curx >= COLS)
 	{
 		Curx = 0;
-		Cury++
+		Cury++;
 	}
 	// also scroll if needed
 	scroll();
@@ -68,16 +71,16 @@ void puts(unsigned char *str)
 	while (*str){ putchar(*str); str++;}
 }
 void itoa (char *buf, int base, int d)
-{char *p = buff;
- char *pl, *p2;
+{char *p = buf;
+ char *p1, *p2;
  unsigned long ud = d;
  int divisor = 10;
  // if %d is specified and D is minus, put '-' in the head.
  if (base == 'd' && d< 0)
  {
-	 *p++;
+	 *p++ = '-';
 	 buf++;
-	 ud = -d
+	 ud = -d;
  }
 else if (base == 'x')
 	divisor = 16;
@@ -85,7 +88,7 @@ else if (base == 'x')
 do{
 	int remainder = ud % divisor;
 	
-	*p++ = (remaindr < 10) ? remainder + '0' : remainder + 'a' - 10;
+	*p++ = (remainder < 10) ? remainder + '0' : remainder + 'a' - 10;
 }
 while (ud /= divisor);
 // terminate BUF
@@ -95,8 +98,8 @@ p1 = buf;
 p2 = p-1;
 while (p1 < p2)
  { 
-	char tmp = *pl;
-	*pl = *p2;
+	char tmp = *p1;
+	*p1 = *p2;
 	*p2 = tmp;
 	p1++;
 	p2--;
@@ -104,7 +107,7 @@ while (p1 < p2)
 }
 // format a string and print it on the screen, just like the libc
 // funtion printf
-voidprintf (const char *format, ...)
+void printf (const char *format, ...)
 {
 	char **arg = (char **) &format;
 	int c;
@@ -148,7 +151,7 @@ voidprintf (const char *format, ...)
 void clear()
 {
 	int i;
-	for(i = o; i < ROW*COLS; i++) putchar (' ')
+	for(i = 0; i < ROWS*COLS; i++) putchar (' ');
 		Curx = Cury = 0;
 	//Scrn[i] = Empty space;
 }
@@ -156,5 +159,5 @@ void clear()
 void vga_init(void)
 {
 	Scrn = (unsigned short *)VGA_START;
-	clear(;)
+	clear();
 }

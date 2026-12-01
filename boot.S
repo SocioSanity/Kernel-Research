@@ -14,26 +14,38 @@
   handle either (HAVE_ASM_USCORE is defined by configur).*/
   
 #ifdef HAVE_ASM_USCORE
-# define EXT_C(sym)
+# define EXT_C(sym) _ ## sym
 #else
-# Define EXT_C(sym)
+# define EXT_C(sym) sym
 #endif
 
 /* this text segment will contain code, the data segment
    and bss segment zero-filled static variables */
 
    
-	.txt
+	.text
 	.globl start //start is the global entry point into kernel
 start:
 	jmp		multiboot_entry
-	align 4
+	.align 4
 multiboot_header:
 	.long MULTIBOOT_HEADER_MAGIC
 	.long MULTIBOOT_HEADER_FLAGS
 	.long -(MULTIBOOT_HEADER_MAGIC + MULTIBOOT_HEADER_FLAGS)
 multiboot_entry:
+	// GRUB does not zero the bss. save magic (eax) in edx first,
+	// because stosb uses eax. ebx stays the multiboot info pointer.
+	movl %eax, %edx
+	movl $bss, %edi
+	movl $end, %ecx
+	subl %edi, %ecx
+	xorl %eax, %eax
+	cld
+	rep stosb
 	movl $(stack + STACK_SIZE), %esp
+	// cmain(magic, addr)
+	pushl %ebx
+	pushl %edx
 	call EXT_C(cmain)
 loop:	hlt
 		jmp 	loop
@@ -42,4 +54,5 @@ loop:	hlt
 // if the loader (ld) does not find an existing definition , 
 // it will allocate STACK_SIZE bytes of uninitialised memory
 	.comm stack, STACK_SIZE
-		
+
+.section .note.GNU-stack,"",%progbits
